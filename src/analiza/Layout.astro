@@ -4,6 +4,7 @@ import '@fontsource-variable/overpass';
 import './analiza.css';
 import { city } from '../../city.config';
 import Pwa from '../components/Pwa.astro';
+import Analytics from '@vercel/analytics/astro';
 import jezik from '../scripts/jezik.js?raw';
 
 interface Props {
@@ -55,5 +56,6 @@ const { title, description, back, toc } = Astro.props;
       </nav>
     </header>
     <main id="sadrzaj"><slot /></main>
+    <Analytics />
   </body>
 </html>

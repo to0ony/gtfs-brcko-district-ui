@@ -67,15 +67,16 @@ function addLayers(map: MapLibreMap, geo: FeatureCollection, full: boolean) {
   });
 }
 
-/** Karta stanice: veće točke s brojem stajališta. */
+/** Karta stanice: pločice s brojem stajališta (ili logom ako je stajalište jedno), uvijek vidljive. */
 function addPoles(map: MapLibreMap) {
-  map.setPaintProperty('stops', 'circle-radius', ['case', ['==', ['get', 'num'], ''], 10, 14]);
-  map.setPaintProperty('stops', 'circle-stroke-width', 3);
+  if (map.getLayer('stop-pins')) return;
+  map.setLayoutProperty('stops', 'visibility', 'none');
   map.addLayer({
-    id: 'poles', type: 'symbol', source: 'net', filter: ['!=', ['get', 'num'], ''],
-    layout: { 'text-field': ['get', 'num'], 'text-font': ['Noto Sans Bold'], 'text-size': 16, 'text-allow-overlap': true, 'text-ignore-placement': true },
+    id: 'stop-pins', type: 'symbol', source: 'net', filter: ['==', ['get', 'kind'], 'stop'],
+    layout: { 'icon-image': 'pole-0-', 'icon-anchor': 'bottom', 'icon-allow-overlap': true, 'icon-ignore-placement': true },
   });
   paintPoles(map);
+  reparse(map, 'stop-pins');
 }
 
 function addLabels(map: MapLibreMap) {
@@ -91,15 +92,12 @@ function addLabels(map: MapLibreMap) {
 }
 
 function paintPoles(map: MapLibreMap) {
-  if (!map.getLayer('poles')) return;
+  if (!map.getLayer('stop-pins')) return;
   // Na voznom redu su istaknuta stajališta smjera, na stanici ono iz adrese. Jedino stajalište je uvijek istaknuto.
   const fixed = map.getContainer().dataset.on;
   const ids = (fixed ?? location.hash.replace(poleHash(''), '')).split(' ');
   const on: ExpressionSpecification = ['in', ['get', 'pole'], ['literal', ['', ...ids]]];
-  const [ink, paper] = dark() ? ['#e8eaed', '#16191d'] : ['#16191d', '#ffffff'];
-  map.setPaintProperty('stops', 'circle-color', ['case', on, '#ffc61a', ink]);
-  map.setPaintProperty('stops', 'circle-stroke-color', ['case', on, '#16191d', paper]);
-  map.setPaintProperty('poles', 'text-color', ['case', on, '#16191d', paper]);
+  map.setLayoutProperty('stop-pins', 'icon-image', ['concat', 'pole-', ['case', on, '1', '0'], '-', ['get', 'num']]);
 }
 
 /** MapLibre se u skrivenom elementu postavi na 400×300 i tako ostane, pa se čeka da element dobije veličinu. */
@@ -155,11 +153,17 @@ export async function mountMap(el: HTMLElement, given?: FeatureCollection) {
       map.addControl(new gl.GeolocateControl({ trackUserLocation: true }), 'top-right');
     }
 
+    map.on('styleimagemissing', (e) => {
+      const m = /^pole-([01])-(\d*)$/.exec(e.id);
+      if (!m || map.hasImage(e.id)) return;
+      const { image, ratio } = pinImage({ plate: 30, on: m[1] === '1', text: m[2] });
+      map.addImage(e.id, image, { pixelRatio: ratio });
+    });
     map.on('style.load', () => {
       legibleLabels(map);
       addLayers(map, geo, full);
-      if (full) addStopPins(map);
       if (poles) addPoles(map);
+      else addStopPins(map);
       if (given) addLabels(map);
     });
     // Na uskoj karti otvorena napomena o izvoru prekriva stajališta; ostaje gumb (i).
@@ -172,20 +176,8 @@ export async function mountMap(el: HTMLElement, given?: FeatureCollection) {
     addEventListener('jezikchange', () => map.getSource<GeoJSONSource>('net')?.setData(localized(geo)));
     addEventListener('themechange', () => map.setStyle(styleUrl()));
 
-    const popup = (at: [number, number], { slug, name, lines, pole, side }: Record<string, string>) => {
-      const box = document.createElement('div');
-      const a = document.createElement('a');
-      a.href = `/stanica/${slug}${pole ? poleHash(pole) : ''}`;
-      a.textContent = name!;
-      const p = document.createElement('p');
-      p.textContent = `${side ? `${side}. ` : ''}Linije: ${lines!.toUpperCase().split(',').join(', ')}`;
-      box.append(a, p);
-      new gl.Popup({ closeButton: false, offset: 10 }).setLngLat(at).setDOMContent(box).addTo(map);
-    };
-    // Na /karta stanica otvara najbliže polaske.
-    const show = full
-      ? (at: [number, number], props: Record<string, string>) => openStop(map, gl.Popup, at, props)
-      : popup;
+    // Stanica svugdje otvara najbliže polaske.
+    const show = (at: [number, number], props: Record<string, string>) => openStop(map, gl.Popup, at, props);
     for (const layer of ['stops', 'stop-pins']) {
       map.on('click', layer, (e) => {
         const f = e.features?.[0];
@@ -207,8 +199,7 @@ export async function mountMap(el: HTMLElement, given?: FeatureCollection) {
     if (target && target.geometry.type === 'Point') {
       const at = target.geometry.coordinates as [number, number];
       map.jumpTo({ center: at, zoom: 15 });
-      if (full) map.once('load', () => show(at, target.properties as Record<string, string>));
-      else popup(at, target.properties as Record<string, string>);
+      map.once('load', () => show(at, target.properties as Record<string, string>));
     }
 
     if (full) wireFilter(map, wireBuses(map, gl.Popup, settings!), settings!);
@@ -365,17 +356,16 @@ const LOGO = 'M4.600 5.500h2.800a2.100 2.100 0 0 1 0 4.200H4.600h3.200a2.200 2.2
 /** Stanice su točke dok je karta daleko, a pribadače kad se približi. */
 const PIN_ZOOM = 13.5;
 
-/** Plava pribadača s bijelim simbolom busa. */
-function pinImage() {
+/** Pločica stanice sa šiljkom: logo BUS/БУС ili broj stajališta; istaknuta je žuta. */
+function pinImage({ plate = 24, on = false, text = '' } = {}) {
   const ratio = 2;
-  const plate = 24;
   const w = plate + 4;
   const h = plate + 12;
+  const [fill, ink] = on ? ['#ffc61a', '#16191d'] : [STOP_BLUE, '#ffffff'];
   const ctx = document.createElement('canvas').getContext('2d')!;
   ctx.canvas.width = w * ratio;
   ctx.canvas.height = h * ratio;
   ctx.scale(ratio, ratio);
-  // Pločica kao logo stranice, sa šiljkom prema stajalištu.
   const x = 2;
   const y = 2;
   ctx.beginPath();
@@ -386,22 +376,30 @@ function pinImage() {
   ctx.closePath();
   ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
   ctx.shadowBlur = 3;
-  ctx.fillStyle = STOP_BLUE;
+  ctx.fillStyle = fill;
   ctx.fill();
   ctx.shadowColor = 'transparent';
   ctx.lineWidth = 1.5;
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = '#ffffff';
+  ctx.strokeStyle = on ? '#16191d' : '#ffffff';
   ctx.stroke();
   // Ponovno ispuni, da se rub između pločice i šiljka ne vidi.
   ctx.fillRect(w / 2 - 4, y + plate - 2, 8, 3);
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(plate / 32, plate / 32);
-  ctx.lineWidth = 2.4;
-  ctx.lineJoin = 'round';
-  ctx.stroke(new Path2D(LOGO));
-  ctx.restore();
+  if (text) {
+    ctx.fillStyle = ink;
+    ctx.font = `700 ${Math.round(plate * 0.62)}px Inter, 'Segoe UI', Roboto, Arial, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, w / 2, y + plate / 2 + 1);
+  } else {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(plate / 32, plate / 32);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.4;
+    ctx.stroke(new Path2D(LOGO));
+    ctx.restore();
+  }
   return { image: ctx.getImageData(0, 0, w * ratio, h * ratio), ratio };
 }
 
@@ -419,6 +417,18 @@ function addStopPins(map: MapLibreMap) {
   map.addLayer({
     id: 'stop-pins', type: 'symbol', source: 'net', minzoom: PIN_ZOOM, filter: ['==', ['get', 'kind'], 'stop'],
     layout: { 'icon-image': 'stop-pin', 'icon-anchor': 'bottom', 'icon-allow-overlap': true, 'icon-ignore-placement': true },
+  });
+  reparse(map, 'stop-pins');
+}
+
+/**
+ * Simbolni sloj dodan na izvor koji se još učitava MapLibre ponekad ne obradi (ostane prazan)
+ * dok mu se nešto ne promijeni. Nakon prvog smirivanja karte filter se postavi ponovno, omotan u 'all'.
+ */
+function reparse(map: MapLibreMap, id: string) {
+  map.once('idle', () => {
+    const f = map.getLayer(id) && map.getFilter(id);
+    if (f) map.setFilter(id, ['all', f] as FilterSpecification);
   });
 }
 

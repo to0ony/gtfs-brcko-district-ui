@@ -54,13 +54,12 @@ for (const [name, t] of Object.entries(themes)) {
       assert.ok(c >= 3, `${fg} na ${bg}: ${c.toFixed(2)}`);
     }
   });
-  test(`${name} tema: boje linija`, () => {
-    for (const [line, color] of Object.entries(city.lineColors)) {
-      assert.ok(contrast('#ffffff', color) >= 4.5, `bijeli tekst na liniji ${line}`);
-      for (const bg of ['paper', 'panel']) {
-        const c = contrast(color, t[bg]!);
-        assert.ok(c >= 3, `linija ${line} na ${bg}: ${c.toFixed(2)}`);
-      }
+  test(`${name} tema: boja linija`, () => {
+    const color = city.lineColor;
+    assert.ok(contrast('#ffffff', color) >= 4.5, 'bijeli broj linije');
+    for (const bg of ['paper', 'panel']) {
+      const c = contrast(color, t[bg]!);
+      assert.ok(c >= 3, `linija na ${bg}: ${c.toFixed(2)}`);
     }
   });
 }

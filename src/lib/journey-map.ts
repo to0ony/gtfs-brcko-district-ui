@@ -15,7 +15,7 @@ export async function journeyGeo(j: Journey, data: PlanData, index: SearchIndex,
     return {
       type: 'Feature',
       geometry: { type: 'Point', coordinates: at(pole) },
-      properties: { kind: 'stop', slug: stop.slug, name: stop.name, lines: stop.lines.join(','), color, pole: many ? stop.poles[p]!.id : '', side: many ? poleName(p) : '', label },
+      properties: { kind: 'stop', slug: stop.slug, name: stop.name, lines: stop.lines.join(','), color, pole: many ? stop.poles[p]!.id : '', num: many ? String(p + 1) : '', side: many ? poleName(p) : '', label },
     };
   };
   const lineFeature = (kind: 'line' | 'walk', coordinates: Pt[], color: string): Feature => ({

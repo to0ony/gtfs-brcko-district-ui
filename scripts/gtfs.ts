@@ -290,7 +290,7 @@ const lines = routes
   .filter((r) => tripsByRoute.has(r.route_id!))
   .map((r): Line => {
     const short = r.route_short_name || r.route_long_name!;
-    const color = city.lineColors[short] ?? city.lineColors[short.replace(/\D+$/, '')] ?? `#${r.route_color || '444444'}`;
+    const color = city.lineColor;
     const rows = tripsByRoute.get(r.route_id!)!;
     const shapeIds = [...new Set(rows.map((t) => t.shape_id!))].filter((id) => shapes.has(id));
     return {

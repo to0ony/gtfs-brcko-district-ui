@@ -142,7 +142,8 @@ main > h2 { margin: 2rem 0 0.75rem; }
 }
 
 /* oznaka linije */
-.badge { display: inline-block; min-width: 2.5rem; padding: 0.22em 0.4em 0.1em; border-radius: 3px; font-weight: 800; line-height: 1.2; text-align: center; white-space: nowrap; }
+/* Broj linije kao na tablama buseva: crveni okvir s bijelim brojem i plavim gornjim rubom. */
+.badge { display: inline-block; min-width: 2.5rem; padding: 0.12em 0.4em 0.1em; border-top: 0.2em solid var(--sign); border-radius: 2px; font-weight: 800; line-height: 1.2; text-align: center; white-space: nowrap; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .badges { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
 .badges a { text-decoration: none; }
 .badge-big { font-size: clamp(1.5rem, 1.2rem + 1.6vw, 2.25rem); text-decoration: none; line-height: 1; }
@@ -269,7 +270,7 @@ main > h2 { margin: 2rem 0 0.75rem; }
 .board-clock { color: var(--ink); font-weight: 800; }
 .board-filter { display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0 1.1rem 0.85rem; }
 .board-filter button, .map-filter button { padding: 0.25rem 0; border: 0; background: none; cursor: pointer; border-radius: 3px; }
-.off .badge { background: transparent !important; color: var(--muted) !important; box-shadow: inset 0 0 0 1px var(--control); }
+.off .badge { background: transparent !important; color: var(--muted) !important; border-top-color: var(--control); box-shadow: inset 0 0 0 1px var(--control); }
 .board-row { display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; grid-template-areas: 'b to time' 'b wait time'; align-items: center; column-gap: 0.9rem; min-height: 4.25rem; padding: 0.6rem 1.1rem; border-top: 1px solid var(--rule); text-decoration: none; }
 a.board-row:hover { box-shadow: inset 4px 0 0 var(--accent-edge); }
 a.board-row:focus-visible { outline-offset: -3px; }
@@ -468,11 +469,13 @@ a.board-row:hover .board-to { text-decoration: underline; }
 .map-note { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
 .map-filter { display: flex; flex-wrap: wrap; gap: 0.25rem 0.35rem; margin-bottom: 0.75rem; }
 
-/* /karta: kontrole, brojač buseva i panel postavki. Oštri rubovi i običan sans font, kao na kartama vozila uživo. */
-.map.full { --map-ui: Inter, 'Segoe UI', Roboto, Arial, sans-serif; }
-.map.full .maplibregl-ctrl-top-right { display: flex; flex-direction: column; align-items: flex-end; }
-.map.full .maplibregl-ctrl-group { border-radius: 0; }
-.map.full .maplibregl-ctrl-group button { width: 32px; height: 32px; }
+/* Sve karte: oštri rubovi i običan sans font, kao na kartama vozila uživo. /karta ima još brojač buseva i panel postavki. */
+.map { --map-ui: Inter, 'Segoe UI', Roboto, Arial, sans-serif; }
+.map .maplibregl-ctrl-top-right { display: flex; flex-direction: column; align-items: flex-end; }
+.map .maplibregl-ctrl-group { border-radius: 0; }
+.map .maplibregl-ctrl-group button { width: 32px; height: 32px; }
+.map .maplibregl-ctrl-attrib.maplibregl-compact, .map .maplibregl-ctrl-attrib-button { border-radius: 0; }
+.map .maplibregl-cooperative-gesture-screen { font-family: var(--map-ui); }
 .map-gear-ctrl { margin: 10px 10px 4px 0; }
 .map-gear { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 0; background: var(--panel); color: var(--ink); cursor: pointer; box-shadow: 0 0 0 2px rgb(0 0 0 / 0.1); }
 .map-gear svg { width: 30px; height: 30px; fill: currentColor; stroke: var(--panel); stroke-width: 0.6; }
@@ -491,9 +494,9 @@ a.board-row:hover .board-to { text-decoration: underline; }
 .map-layer[aria-pressed='true'] { background: #203a8f; border-color: #3557c4; }
 .map-layer[aria-pressed='true']::before { content: '✓'; position: absolute; top: -3px; left: 3px; color: #ffffff; font-size: 0.95rem; }
 .map-layer-pic { display: grid; place-items: center; width: 3.1rem; height: 3.1rem; flex: none; background: #16191d; }
-.map-layer-bus b { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border: 3px solid #b04599; border-radius: 50%; background: #ffffff; color: #16191d; font: 700 0.85rem/1 var(--map-ui); }
+.map-layer-bus b { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border: 3px solid #d61f2c; border-radius: 50%; background: #ffffff; color: #16191d; font: 700 0.85rem/1 var(--map-ui); }
 .map-layer-pic .stop-pop-icon { width: 1.9rem; height: 1.9rem; }
-.map-layer-route svg { width: 1.8rem; height: 1.8rem; fill: none; stroke: #c03e6f; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.map-layer-route svg { width: 1.8rem; height: 1.8rem; fill: none; stroke: #d61f2c; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .map-panel-note { margin: 0.6rem 0 0; color: #a4acb6; font-size: 0.8rem; }
 
 /* oblačići busa i stanice: tamno zaglavlje, svijetlo tijelo */

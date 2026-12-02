@@ -5,6 +5,7 @@ import { city } from '../../city.config';
 import BusSign from '../components/BusSign.astro';
 import Icon from '../components/Icon.astro';
 import Pwa from '../components/Pwa.astro';
+import Analytics from '@vercel/analytics/astro';
 import { longDate, network } from '../lib/network';
 import jezik from '../scripts/jezik.js?raw';
 import calendar from '../generated/calendar.json';
@@ -168,5 +169,6 @@ const until = longDate(calendar.end);
       const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
       if (!standalone && /iPhone|iPad|iPod/.test(navigator.userAgent)) document.querySelector<HTMLElement>('.install-ios')!.hidden = false;
     </script>
+    <Analytics />
   </body>
 </html>
