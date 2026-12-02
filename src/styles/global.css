@@ -465,7 +465,8 @@ a.board-row:hover .board-to { text-decoration: underline; }
 .map.poles { height: 17rem; }
 @media (max-width: 47.99rem) { .map.poles { height: 11rem; } }
 .map.full { height: max(26rem, calc(100dvh - 15rem)); }
-.map-note { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
+.map-note { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; text-align: center; color: var(--muted); }
+.map-retry { margin-left: 0.25rem; padding: 0.3rem 0.7rem; font: inherit; color: var(--ink); background: none; border: 1px solid currentColor; cursor: pointer; }
 .map-filter { display: flex; flex-wrap: wrap; gap: 0.25rem 0.35rem; margin-bottom: 0.75rem; }
 
 /* Sve karte: oštri rubovi i običan sans font, kao na kartama vozila uživo. /karta ima još brojač buseva i panel postavki. */

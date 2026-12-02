@@ -113,8 +113,25 @@ function whenSized(el: HTMLElement): Promise<void> {
   });
 }
 
+/** Nakon toliko ms bez karte (npr. ad-blocker zaustavi dio skripte) nudi se ponovni pokušaj. */
+const MAP_TIMEOUT = 20000;
+
+/** Poruka da karta nije stigla, s gumbom koji ponovno učitava stranicu. */
+function mapFailed(note: Element) {
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.className = 'map-retry';
+  retry.textContent = 'Pokušaj ponovno';
+  retry.addEventListener('click', () => location.reload());
+  const box = document.createElement('span');
+  box.append('Karta se nije učitala. ', retry);
+  note.replaceChildren(box);
+}
+
 export async function mountMap(el: HTMLElement, given?: FeatureCollection) {
   const note = el.querySelector('.map-note');
+  // Ako se karta zaglavi, ne piše zauvijek "učitava"; stigne li kasnije, note.remove() makne i ovu poruku.
+  const timer = setTimeout(() => { if (note?.isConnected) mapFailed(note); }, MAP_TIMEOUT);
   try {
     const [gl, worker, , geo] = await Promise.all([
       import('maplibre-gl'),
@@ -145,6 +162,7 @@ export async function mountMap(el: HTMLElement, given?: FeatureCollection) {
         'FullscreenControl.Exit': 'Izađi iz cijelog zaslona',
       },
     });
+    clearTimeout(timer);
     note?.remove();
     const settings = full ? wireSettings(map, el) : null;
     map.addControl(new gl.NavigationControl({ showCompass: full, visualizePitch: full }), 'top-right');
@@ -205,7 +223,8 @@ export async function mountMap(el: HTMLElement, given?: FeatureCollection) {
     if (full) wireFilter(map, wireBuses(map, gl.Popup, settings!), settings!);
   } catch (e) {
     console.error(e);
-    if (note) note.textContent = 'Karta se nije učitala.';
+    clearTimeout(timer);
+    if (note) mapFailed(note);
   }
 }
 
