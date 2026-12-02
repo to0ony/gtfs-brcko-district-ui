@@ -19,6 +19,8 @@ import { city } from '../../city.config';
         const send = () => { const save = savedPaths(); if (save.length) r.active?.postMessage({ save }); };
         send();
         addEventListener('favoriti', send);
+        // Nova verzija briše stare spremljene stranice, pa joj se favoriti šalju ponovno.
+        navigator.serviceWorker.addEventListener('controllerchange', send);
       }).catch(() => { /* stranica radi i bez toga */ });
     });
   }
