@@ -4,7 +4,7 @@ export interface Now { date: string; minutes: number }
 
 export interface Upcoming<T> {
   row: T;
-  /** Minute do polaska. */
+  /** Minute do polaska; negativno ako je bus već prošao (vidi `past`). */
   wait: number;
   /** Minute od ponoći (0–1439) u trenutku polaska. */
   clock: number;
@@ -45,31 +45,38 @@ export function activeMask(cal: Calendar, date: string): number {
 export const activeServices = (cal: Calendar, date: string): number[] =>
   cal.labels.map((_, i) => i).filter((i) => activeMask(cal, date) & (1 << i));
 
-/** Sljedeći polasci, uključujući jučerašnje vožnje iza ponoći i iduće dane. */
+/**
+ * Sljedeći polasci, uključujući jučerašnje vožnje iza ponoći i iduće dane.
+ * S `past` > 0 vraća i polaske iz zadnjih `past` minuta (negativan `wait`),
+ * jer bus zna kasniti; oni se ne broje u `limit`.
+ */
 export function upcoming<T extends { t: number[][] }>(
-  cal: Calendar, now: Now, rows: T[], limit: number, horizonDays = 7,
+  cal: Calendar, now: Now, rows: T[], limit: number, horizonDays = 7, past = 0,
 ): Upcoming<T>[] {
   const out: Upcoming<T>[] = [];
   for (let d = -1; d <= horizonDays; d++) {
     // Sve što kreće prije ponoći dana d već je prikupljeno; kasniji dani ne mogu biti raniji.
-    if (d > 0 && out.filter((u) => u.day < d).length >= limit) break;
+    if (d > 0 && out.filter((u) => u.day < d && u.wait >= 0).length >= limit) break;
     for (const s of activeServices(cal, addDays(now.date, d))) {
       for (const row of rows) {
         for (const m of row.t[s] ?? []) {
           const at = d * DAY + m;
-          if (at < now.minutes) continue;
-          out.push({ row, wait: at - now.minutes, clock: at % DAY, day: Math.floor(at / DAY) });
+          if (at < now.minutes - past) continue;
+          out.push({ row, wait: at - now.minutes, clock: ((at % DAY) + DAY) % DAY, day: Math.floor(at / DAY) });
         }
       }
     }
   }
-  return out.sort((a, b) => a.wait - b.wait).slice(0, limit);
+  out.sort((a, b) => a.wait - b.wait);
+  const gone = out.filter((u) => u.wait < 0).length;
+  return out.slice(0, gone + limit);
 }
 
 const WEEKDAYS = ['ned', 'pon', 'uto', 'sri', 'čet', 'pet', 'sub'];
 
-/** "sada", "za 12 min", "za 1 h 05 min", "sutra", "sri". */
+/** "prošao prije 3 min", "sada", "za 12 min", "za 1 h 05 min", "sutra", "sri". */
 export function waitLabel(u: { wait: number; day: number }, today: string): string {
+  if (u.wait < 0) return `prošao prije ${-u.wait} min`;
   if (u.wait === 0) return 'sada';
   if (u.wait < 60) return `za ${u.wait} min`;
   if (u.day === 0) return `za ${Math.floor(u.wait / 60)} h ${String(u.wait % 60).padStart(2, '0')} min`;

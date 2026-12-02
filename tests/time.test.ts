@@ -55,3 +55,12 @@ test('oznake čekanja', () => {
 test('slug', () => {
   assert.equal(slugify('Đurđevdan – Šatorovići (škola)'), 'durdevdan-satorovici-skola');
 });
+
+test('nedavno prošli polasci ostaju uz `past`, izvan limita', () => {
+  const u = upcoming(cal, { date: '2026-11-23', minutes: 730 }, [row], 1, 7, 15);
+  assert.deepEqual(u.map((x) => [hhmm(x.clock), x.wait]), [['12:00', -10], ['00:10', 720]]);
+  assert.equal(upcoming(cal, { date: '2026-11-23', minutes: 740 }, [row], 1, 7, 15)[0]!.wait, 710);
+  const [y] = upcoming(cal, { date: '2026-11-24', minutes: 5 }, [{ t: [[1435], []] }], 1, 7, 15);
+  assert.deepEqual([hhmm(y!.clock), y!.wait], ['23:55', -10]);
+  assert.equal(waitLabel({ wait: -10, day: 0 }, '2026-11-23'), 'prošao prije 10 min');
+});

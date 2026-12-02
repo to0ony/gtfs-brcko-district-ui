@@ -1,0 +1,96 @@
+---
+// List za ispis jedne linije na jednoj stanici: mreža sati po vrsti dana i trasa.
+// Na zaslonu je skriven; pri ispisu zamjenjuje sadržaj smjera.
+import { Badge } from './Badge';
+import { longDate, network, type DirectionTimetable } from '../lib/network';
+import { hhmm } from '../lib/time';
+import calendar from '../generated/calendar.json';
+import type { Direction, Line, LineRef } from '../lib/types';
+
+interface Props {
+  line: Line;
+  dir: Direction;
+  stop: { slug: string; name: string };
+  tables: { table: DirectionTimetable; pole?: { id: string; name: string } }[];
+  minutes: (number | null)[];
+  at: number;
+  others: LineRef[];
+}
+const { line, dir, stop, tables, minutes, at, others } = Astro.props;
+
+const letter = (v: number) => String.fromCharCode(96 + v);
+const valid = `Vrijedi od ${longDate(calendar.start)} do ${longDate(calendar.end)}`;
+
+/** Isti raspon sati za sve dane, kao na stupu: od prvog do zadnjeg sata u kojem išta vozi. */
+function grid(table: DirectionTimetable) {
+  const all = table.days.flat().map((d) => Math.floor(d.m / 60));
+  const from = Math.min(...all);
+  const hours = all.length ? Array.from({ length: Math.max(...all) - from + 1 }, (_, i) => from + i) : [];
+  const days = calendar.labels.map((label, i) => {
+    const deps = table.days[i] ?? [];
+    return { label, cells: hours.map((h) => deps.filter((d) => Math.floor(d.m / 60) === h)), empty: !deps.length };
+  });
+  return { hours, days };
+}
+---
+
+<div class="print-sheet" style={`--c:${line.color}`}>
+  <header class="ps-head">
+    <h2><Badge line={line} /> Linija {line.short}, vozni red</h2>
+    <p class="ps-long">{line.long}</p>
+    <dl>
+      <div><dt>Stanica:</dt> <dd>{stop.name}</dd></div>
+      <div><dt>Smjer:</dt> <dd>{dir.label}</dd></div>
+      {others.length > 0 && <div><dt>Ostale linije na stanici:</dt> <dd class="ps-others">{others.map((l) => <Badge line={l} />)}</dd></div>}
+    </dl>
+  </header>
+
+  {tables.map(({ table, pole }) => {
+    const { hours, days } = grid(table);
+    return (
+      <>
+        {pole && <h3 class="ps-pole">{pole.name}</h3>}
+        {table.kind === 'dolasci' && <p class="ps-note">Zadnja stanica u ovom smjeru. Ovo su dolasci.</p>}
+        {days.map((day) => (
+          <section class="ps-day">
+            <h4>{day.label}</h4>
+            <table>
+              <thead><tr>{hours.map((h) => <th scope="col">{hhmm(h * 60).slice(0, 2)}</th>)}</tr></thead>
+              <tbody>
+                <tr>
+                  {day.empty
+                    ? <td class="ps-none" colspan={hours.length}>Ne vozi.</td>
+                    : day.cells.map((c) => (
+                      <td>{c.map((d) => <span>{hhmm(d.m).slice(3)}{d.v > 0 && <sup>{letter(d.v)}</sup>}</span>)}</td>
+                    ))}
+                </tr>
+              </tbody>
+              <tfoot><tr><td colspan={hours.length}>{valid}</td></tr></tfoot>
+            </table>
+          </section>
+        ))}
+        {table.variants.length > 0 && (
+          <ul class="ps-legend">
+            {table.variants.map((name, i) => <li><b>{letter(i + 1)}</b> {table.kind === 'polasci' ? 'vozi za' : 'oznaka na busu'}: {name}</li>)}
+          </ul>
+        )}
+      </>
+    );
+  })}
+
+  <div class="ps-route">
+    <p><b>Prijevoznik:</b> <span translate="no">{network.operator}</span></p>
+    <ol>
+      {dir.stops.map((s, i) => {
+        const m = i > at ? minutes[i] : null;
+        return (
+          <li class:list={{ here: i === at, before: i < at }}>
+            <span class="ps-min">{i === at ? '↓' : m !== null ? m : ''}</span>
+            <span class="ps-stop">{s.name}{s.optional && <sup>*</sup>}</span>
+          </li>
+        );
+      })}
+    </ol>
+    <p class="ps-foot">Brojevi lijevo: minute vožnje od ove stanice.{dir.stops.some((s) => s.optional) && ' * staju samo neke vožnje.'}</p>
+  </div>
+</div>

@@ -1,3 +1,4 @@
+import { Fragment } from 'preact';
 import { useState } from 'preact/hooks';
 import { calendar, useNow } from '../lib/client';
 import { plural, poleHash } from '../lib/text';
@@ -5,6 +6,9 @@ import { activeServices, hhmm, upcoming, waitLabel } from '../lib/time';
 import type { BoardRow, LineRef } from '../lib/types';
 import { Badge } from './Badge';
 import Star from './Star';
+
+/** Koliko minuta nakon polaska bus ostaje na tabli: zna kasniti, a podataka uživo nemamo. */
+const PAST = 15;
 
 interface Props {
   /** Slug i naziv stanice. */
@@ -28,9 +32,11 @@ export default function Board({ stop, name, rows, pole, title, maps, limit }: Pr
   const lines = [...new Map(rows.map((r) => [r.line.slug, r.line])).values()];
   const shown = only ? rows.filter((r) => r.line.slug === only) : rows;
   // Sve do kraja prvog dana u kojem još nešto vozi, ali nikad manje od `limit`.
-  const coming = now ? upcoming(calendar, now, shown, 500) : [];
+  const found = now ? upcoming(calendar, now, shown, 500, 7, PAST) : [];
+  const gone = found.filter((u) => u.wait < 0);
+  const coming = found.slice(gone.length);
   const count = Math.max(limit, coming.filter((u) => u.day === coming[0]!.day).length);
-  const next = coming.slice(0, all ? count : limit);
+  const next = [...gone, ...coming.slice(0, all ? count : limit)];
   const today = now ? activeServices(calendar, now.date).map((i) => calendar.labels[i]).join(', ') : '';
 
   const toggle = (l: LineRef) => setOnly(only === l.slug ? null : l.slug);
@@ -59,18 +65,20 @@ export default function Board({ stop, name, rows, pole, title, maps, limit }: Pr
       )}
       <ol class="board-rows">
         {!rows.length && <li class="board-note">Odavde nema polazaka, samo dolasci.</li>}
-        {next.length > 0 && next[0]!.day > 0 && <li class="board-note">Danas više nema polazaka.</li>}
         {!now && rows.length > 0 && Array.from({ length: limit }, (_, i) => <li key={i} class="board-row ghost" aria-hidden="true"><span /></li>)}
-        {now && rows.length > 0 && next.length === 0 && <li class="board-note">Nema polazaka u idućih 7 dana.</li>}
+        {now && rows.length > 0 && coming.length === 0 && <li class="board-note">Nema polazaka u idućih 7 dana.</li>}
         {next.map((u, i) => (
-          <li key={`${u.row.line.slug}|${u.row.dir}|${u.row.to}|${u.day}|${u.clock}`}>
-            <a class={i === 0 && u.day === 0 ? 'board-row first' : 'board-row'} href={`/linija/${u.row.line.slug}/stanica/${stop}#smjer-${u.row.dir}`}>
+          <Fragment key={`${u.row.line.slug}|${u.row.dir}|${u.row.to}|${u.day}|${u.clock}`}>
+          {i === gone.length && u.day > 0 && <li class="board-note">Danas više nema polazaka.</li>}
+          <li>
+            <a class={u.wait < 0 ? 'board-row gone' : i === gone.length && u.day === 0 ? 'board-row first' : 'board-row'} href={`/linija/${u.row.line.slug}/stanica/${stop}#smjer-${u.row.dir}`}>
               <Badge line={u.row.line} />
               <span class="board-to">{u.row.to}</span>
               <span class="board-wait"><span class="when">{waitLabel(u, now!.date)}</span></span>
               <span class="board-time">{hhmm(u.clock)}</span>
             </a>
           </li>
+          </Fragment>
         ))}
       </ol>
       {count > limit && (

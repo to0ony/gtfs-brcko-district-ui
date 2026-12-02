@@ -7,6 +7,7 @@ import Map from '../../../../components/Map.astro';
 import DirSwitch from '../../../../components/DirSwitch.astro';
 import NextDepartures from '../../../../components/NextDepartures';
 import Route from '../../../../components/Route.astro';
+import StopSheet from '../../../../components/StopSheet.astro';
 import Timetable from '../../../../components/Timetable';
 import { directionTimetable, getLine, getStop, longDate, minutesFrom, network, polesOf, servesBothPoles } from '../../../../lib/network';
 import { poleHash, poleName } from '../../../../lib/text';
@@ -78,6 +79,7 @@ const others = getStop(stop.slug).lines.filter((s) => s !== line.slug).map(getLi
       <div class="dir-route">
         <Route line={line} dir={dir} minutes={minutes} current={at} />
       </div>
+      <StopSheet line={line} dir={dir} stop={stop} tables={tables} minutes={minutes} at={at} others={others} />
     </section>
   ))}
   </DirSwitch>

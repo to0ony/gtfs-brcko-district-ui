@@ -279,6 +279,7 @@ a.board-row:hover .board-to { text-decoration: underline; }
 .board-wait { grid-area: wait; justify-self: start; color: var(--muted); font-size: 0.9375rem; }
 .board-row.first .board-wait { margin-top: 0.2rem; }
 .board-row.first .when { padding: 0.2em 0.5em 0.06em; border-radius: 3px; background: var(--accent); color: var(--accent-ink); font-weight: 800; line-height: 1.3; }
+.board-row.gone > * { opacity: 0.55; }
 .board-time { grid-area: time; color: var(--time); font-size: 1.875rem; font-weight: 800; line-height: 1; padding-top: 0.12em; }
 .board-all { width: 100%; min-height: 3rem; padding: 0.5rem 1.1rem 0.35rem; border: 0; border-top: 1px solid var(--rule); background: none; font-weight: 600; text-decoration: underline; text-underline-offset: 0.18em; cursor: pointer; }
 .board-all:focus-visible { outline-offset: -3px; }
@@ -509,4 +510,47 @@ button, a, summary, label, select { touch-action: manipulation; -webkit-tap-high
   .timetable details { break-inside: avoid; }
   .hour, .route li::before, .route li::after, .badge { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .mins li.next, .mins li.past { background: none; box-shadow: none; color: inherit; font-weight: 600; }
+}
+
+/* list za ispis linije na stanici (StopSheet), po uzoru na tablice na stupu */
+.print-sheet { display: none; }
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  body:has(.print-sheet) :is(.top, .crumbs, .page-head, .tools, .others, .foot) { display: none; }
+  .dir:has(.print-sheet) { display: block; break-inside: auto; }
+  .dir:has(.print-sheet) > :not(.print-sheet) { display: none; }
+  .dir-switch .dir.inactive:has(.print-sheet) { display: none; }
+  .dir-switch:not(.ready) .dir:has(.print-sheet) + .dir { break-before: page; }
+  .print-sheet { display: block; color: #000; font-size: 11pt; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  .print-sheet .badge { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .ps-head h2 { display: flex; align-items: center; gap: 0.5em; margin: 0; font-size: 22pt; font-weight: 800; line-height: 1.1; }
+  .ps-head h2 .badge { font-size: 0.8em; }
+  .ps-long { margin: 0.4em 0 0; padding-left: 0.5em; border-left: 4px solid var(--c); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .ps-head dl { margin: 1.1em 0 0; display: grid; gap: 0.2em; }
+  .ps-head dl div { display: flex; gap: 0.35em; align-items: center; }
+  .ps-head dt { font-weight: 700; white-space: nowrap; }
+  .ps-head dd { margin: 0; }
+  .ps-others { display: flex; flex-wrap: wrap; gap: 0.3em; }
+  .ps-others .badge { font-size: 0.85em; }
+  .ps-pole { margin: 1.2em 0 0; font-size: 13pt; }
+  .ps-note { margin: 0.8em 0 0; }
+  .ps-day { margin-top: 1.1em; padding-bottom: 1em; border-bottom: 1px solid #ddd; break-inside: avoid; }
+  .ps-day h4 { margin: 0 0 0.45em; font-size: 11.5pt; font-weight: 800; }
+  .ps-day table { width: 100%; table-layout: fixed; border-collapse: collapse; border: 1.5px solid #555; }
+  .ps-day th, .ps-day td { border: 1px solid #999; text-align: center; }
+  .ps-day thead th { padding: 0.25em 0 0.1em; color: #999; font-weight: 400; font-size: 11pt; border-bottom: 1.5px solid #555; }
+  .ps-day tbody td { padding: 0.3em 0 0.4em; vertical-align: top; }
+  .ps-day tbody span { display: block; line-height: 1.45; }
+  .ps-day tbody sup { font-size: 0.65em; }
+  .ps-day .ps-none { padding: 0.6em; color: #555; }
+  .ps-day tfoot td { padding: 0.25em 0.5em 0.15em; text-align: right; font-size: 10pt; border-top: 1.5px solid #555; }
+  .ps-legend { margin: 0.6em 0 0; padding: 0; list-style: none; font-size: 10pt; }
+  .ps-route { margin-top: 1.4em; }
+  .ps-route li { break-inside: avoid; }
+  .ps-route ol { margin: 0.9em 0 0; padding: 0; list-style: none; display: grid; gap: 0.35em; }
+  .ps-route li { display: grid; grid-template-columns: 2.5em auto 1fr; gap: 0.6em; align-items: baseline; }
+  .ps-min { text-align: right; font-weight: 700; }
+  .ps-route li.before .ps-stop { color: #555; }
+  .ps-route li.here .ps-stop { font-weight: 800; }
+  .ps-foot { margin-top: 1em; color: #555; font-size: 9pt; }
 }
