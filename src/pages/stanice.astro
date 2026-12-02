@@ -1,6 +1,5 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { Badge } from '../components/Badge';
 import { getLine, network } from '../lib/network';
 import { fold, plural } from '../lib/text';
 
@@ -28,10 +27,7 @@ for (const s of network.stops) {
         {g.stops.map((s) => (
           <li data-name={fold(s.name)} data-title={s.name}>
             <a href={`/stanica/${s.slug}`}>{s.name}</a>
-            <span class="badges">
-              {s.lines.slice(0, 5).map((l) => <Badge line={getLine(l)} />)}
-              {s.lines.length > 5 && <span class="muted">+{s.lines.length - 5}</span>}
-            </span>
+            <span class="muted" translate="no">({s.lines.map((l) => getLine(l).short).join(', ')})</span>
           </li>
         ))}
       </ul>
