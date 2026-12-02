@@ -240,7 +240,7 @@ function mostCommon(xs: string[]): string | undefined {
 
 const groupOfKey = (key: string) => groups.get(key.split('#')[0]!)!;
 
-function buildDirection(id: string, rows: Row[]): Direction {
+function buildDirection(id: string, rows: Row[], shapeIds: string[]): Direction {
   const seqs = rows
     .map((t) => {
       const st = stopTimes.get(t.trip_id!) ?? [];
@@ -271,6 +271,7 @@ function buildDirection(id: string, rows: Row[]): Direction {
       times,
       poles,
       last: merged.indexOf(keys.at(-1)!),
+      shape: t.shape_id && shapeIds.includes(t.shape_id) ? shapeIds.indexOf(t.shape_id) : null,
     };
   });
   return {
@@ -291,6 +292,7 @@ const lines = routes
     const short = r.route_short_name || r.route_long_name!;
     const color = city.lineColors[short] ?? city.lineColors[short.replace(/\D+$/, '')] ?? `#${r.route_color || '444444'}`;
     const rows = tripsByRoute.get(r.route_id!)!;
+    const shapeIds = [...new Set(rows.map((t) => t.shape_id!))].filter((id) => shapes.has(id));
     return {
       slug: slugify(short),
       short,
@@ -299,11 +301,8 @@ const lines = routes
       text: textOn(color),
       dirs: [...groupBy(rows, (t) => t.direction_id || '0')]
         .sort(([a], [b]) => a.localeCompare(b))
-        .map(([id, ts]) => buildDirection(id, ts)),
-      shapes: [...new Set(rows.map((t) => t.shape_id!))].flatMap((id) => {
-        const s = shapes.get(id);
-        return s ? [s] : [];
-      }),
+        .map(([id, ts]) => buildDirection(id, ts, shapeIds)),
+      shapes: shapeIds.map((id) => shapes.get(id)!),
     };
   })
   .sort((a, b) => a.short.localeCompare(b.short, 'hr', { numeric: true }));

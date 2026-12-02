@@ -9,6 +9,8 @@ export interface Trip {
   poles: (number | null)[];
   /** Indeks zadnje stanice vožnje (odatle se ne polazi). */
   last: number;
+  /** Indeks trase u Line.shapes; null ako je feed nema. */
+  shape: number | null;
 }
 
 export interface Direction { id: string; label: string; stops: Stop[]; trips: Trip[] }

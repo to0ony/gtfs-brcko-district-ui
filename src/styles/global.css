@@ -198,6 +198,10 @@ main > h2 { margin: 2rem 0 0.75rem; }
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
 .tiles a { display: grid; justify-items: center; gap: 0.5rem; padding: 1.25rem 0.75rem 1rem; background: var(--panel); border: 1px solid var(--rule); border-radius: var(--radius); font-weight: 600; text-decoration: none; }
 .tiles a:hover { border-color: var(--ink); }
+/* Fotografija u donjem desnom kutu pločice (Linije: zaslon busa, Stanice: znak stanice Kolobara), izblijedi do sredine. */
+.tiles a.photo { position: relative; isolation: isolate; overflow: hidden; }
+.tiles a.photo::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--photo) no-repeat right var(--photo-shift, 0px) bottom / auto 112%; opacity: 0.7; mask-image: radial-gradient(circle farthest-corner at 100% 100%, #000 30%, transparent 66%); }
+[data-theme='dark'] .tiles a.photo::before { opacity: 0.45; }
 @media (min-width: 40rem) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .my-stops { display: grid; gap: 1.75rem; }
 .my-stops section > .muted { margin-top: 0.5rem; font-size: 0.9375rem; }
@@ -467,6 +471,75 @@ a.board-row:hover .board-to { text-decoration: underline; }
 .map.full { height: max(26rem, calc(100dvh - 15rem)); }
 .map-note { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
 .map-filter { display: flex; flex-wrap: wrap; gap: 0.25rem 0.35rem; margin-bottom: 0.75rem; }
+
+/* /karta: kontrole, brojač buseva i panel postavki. Oštri rubovi i običan sans font, kao na kartama vozila uživo. */
+.map.full { --map-ui: Inter, 'Segoe UI', Roboto, Arial, sans-serif; }
+.map.full .maplibregl-ctrl-top-right { display: flex; flex-direction: column; align-items: flex-end; }
+.map.full .maplibregl-ctrl-group { border-radius: 0; }
+.map.full .maplibregl-ctrl-group button { width: 32px; height: 32px; }
+.map-gear-ctrl { margin: 10px 10px 4px 0; }
+.map-gear { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 0; background: var(--panel); color: var(--ink); cursor: pointer; box-shadow: 0 0 0 2px rgb(0 0 0 / 0.1); }
+.map-gear svg { width: 30px; height: 30px; fill: currentColor; stroke: var(--panel); stroke-width: 0.6; }
+.map-gear:hover { background: var(--rule); }
+.map-counter { position: absolute; z-index: 2; top: 10px; right: 66px; display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 0.3rem; padding: 0.15rem 0.4rem; background: rgb(232 233 234 / 0.9); color: #2b2e33; font: 400 0.78rem/1.35 var(--map-ui); }
+.map-counter svg { width: 0.9rem; height: 0.9rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.map-counter b { font-weight: 400; font-variant-numeric: tabular-nums; }
+.map-counter-note { grid-column: 1 / -1; color: #565e68; font-size: 0.72rem; }
+.map-panel { position: absolute; z-index: 3; top: 0; right: 0; bottom: 0; width: min(15.5rem, 85%); overflow-y: auto; padding: 0.9rem 1rem 1rem; background: #1e2125; color: #e8eaed; font: 400 0.95rem/1.35 var(--map-ui); box-shadow: -2px 0 10px rgb(0 0 0 / 0.3); }
+.map-panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.7rem; }
+.map-panel h2 { margin: 0; font: 600 1.25rem/1.2 var(--map-ui); }
+.map-panel h3 { margin: 0.4rem 0 0.45rem; font: 600 1rem/1.2 var(--map-ui); }
+.map-panel-close { border: 0; background: none; color: #a4acb6; font: 300 1.6rem/1 var(--map-ui); cursor: pointer; padding: 0 0.2rem; }
+.map-panel-close:hover { color: #ffffff; }
+.map-layer { position: relative; display: flex; align-items: center; gap: 0.6rem; width: 100%; margin-bottom: 0.5rem; padding: 2px; border: 1px solid transparent; border-radius: 0; background: #6b7179; color: #ffffff; font: 400 1rem/1.2 var(--map-ui); text-align: left; cursor: pointer; }
+.map-layer[aria-pressed='true'] { background: #203a8f; border-color: #3557c4; }
+.map-layer[aria-pressed='true']::before { content: '✓'; position: absolute; top: -3px; left: 3px; color: #ffffff; font-size: 0.95rem; }
+.map-layer-pic { display: grid; place-items: center; width: 3.1rem; height: 3.1rem; flex: none; background: #16191d; }
+.map-layer-bus b { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border: 3px solid #b04599; border-radius: 50%; background: #ffffff; color: #16191d; font: 700 0.85rem/1 var(--map-ui); }
+.map-layer-pic .stop-pop-icon { width: 1.9rem; height: 1.9rem; }
+.map-layer-route svg { width: 1.8rem; height: 1.8rem; fill: none; stroke: #c03e6f; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.map-panel-note { margin: 0.6rem 0 0; color: #a4acb6; font-size: 0.8rem; }
+
+/* oblačići busa i stanice: tamno zaglavlje, svijetlo tijelo */
+.dark-popup .maplibregl-popup-content { padding: 0; background: rgb(243 244 245 / 0.96) !important; color: #1d2025; font: 400 0.875rem/1.4 var(--map-ui); border-radius: 0; box-shadow: 0 1px 6px rgb(0 0 0 / 0.4); }
+.dark-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: rgb(243 244 245 / 0.96) !important; }
+.dark-popup.maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: #2b2e33 !important; }
+.dark-popup.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: rgb(243 244 245 / 0.96) !important; }
+.dark-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: rgb(243 244 245 / 0.96) !important; }
+.dark-popup .maplibregl-popup-close-button { top: 2px; right: 2px; color: #ffffff; font: 400 1rem/1 var(--map-ui); width: 1.6rem; height: 1.6rem; border-radius: 0; }
+.dark-popup .maplibregl-popup-close-button:hover { background: rgb(255 255 255 / 0.12); }
+.dark-card { min-width: 15rem; }
+.dark-card svg { width: 1rem; height: 1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dark-card-head { display: flex; align-items: center; gap: 0.4rem; padding: 0.35rem 2rem 0.35rem 0.6rem; background: #2b2e33; color: #ffffff; font: 700 1.05rem/1.25 var(--map-ui); }
+.dark-card-head b { font-weight: 700; }
+.dark-card-head a { color: inherit; text-decoration: none; }
+.dark-card-head a:hover { text-decoration: underline; }
+.dark-card-side { margin-left: 0.35rem; color: #c3c8ce; font-size: 0.85rem; font-weight: 400; }
+.bus-card-arrow { color: #c3c8ce; font-weight: 400; }
+.bus-card-strip { margin: 0; padding: 0.15rem 0.6rem; text-align: center; font-size: 0.875rem; }
+.bus-card-strip b { font-weight: 700; }
+.bus-card-rows { list-style: none; margin: 0; padding: 0.55rem 0.7rem 0.15rem; }
+.bus-card-rows li { display: flex; align-items: center; gap: 0.45rem; padding: 0.05rem 0; }
+.bus-card-rows li > span { flex: 1; }
+.bus-card-rows li.next { font-weight: 700; }
+.bus-card-rows li.next svg { fill: currentColor; }
+.bus-card-rows time { color: #565e68; font-variant-numeric: tabular-nums; font-weight: 400; }
+.bus-card-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.1rem 0.75rem; margin: 0; padding: 0.35rem 0.7rem 0.5rem; color: #565e68; font-size: 0.78rem; }
+.bus-card-foot a { color: #24489b; white-space: nowrap; }
+.dark-card .stop-pop-icon { width: 1.25rem; height: 1.25rem; }
+.stop-pop-icon rect { fill: #1f4fd0; stroke: none; }
+.stop-pop-icon path { fill: none; stroke: #ffffff; stroke-width: 2.3; stroke-linecap: butt; }
+.stop-pop { min-width: 17rem; }
+.stop-pop-body { padding: 0.5rem 0.7rem 0.6rem; }
+.stop-pop-note { margin: 0 0 0.3rem; font-weight: 600; }
+.stop-pop-rows { list-style: none; margin: 0; padding: 0; }
+.stop-pop-rows li { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) auto auto; align-items: baseline; column-gap: 0.6rem; padding: 0.05rem 0; }
+.stop-pop-rows b { border-left: 3px solid; padding-left: 0.45rem; font-weight: 700; }
+.stop-pop-rows a { color: #24489b; }
+.dark-popup .maplibregl-popup-content a { font-weight: 400; }
+.dark-popup .dark-card-head a { font-weight: 700; }
+.dark-popup .stop-pop-rows .stop-pop-time { font-weight: 700; font-variant-numeric: tabular-nums; }
+.stop-pop-wait { color: #565e68; font-size: 0.8rem; white-space: nowrap; }
 .maplibregl-popup-content { font: 400 1rem/1.4 'Overpass Variable', system-ui, sans-serif; background: var(--panel) !important; color: var(--ink); padding: 0.7rem 0.9rem; border-radius: 4px; }
 .maplibregl-popup-content a { font-weight: 800; }
 .maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: var(--panel) !important; }

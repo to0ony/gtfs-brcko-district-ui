@@ -6,8 +6,8 @@ import Search from '../components/Search';
 import { lineRef, network, startRow } from '../lib/network';
 
 const tiles = [
-  { href: '/linije', icon: 'bus', title: 'Linije' },
-  { href: '/stanice', icon: 'pin', title: 'Stanice' },
+  { href: '/linije', icon: 'bus', title: 'Linije', photo: '/img/linije.webp' },
+  { href: '/stanice', icon: 'pin', title: 'Stanice', photo: '/img/stanica.webp' },
   { href: '/put', icon: 'route', title: 'Put' },
   { href: '/karta', icon: 'map', title: 'Karta' },
 ] as const;
@@ -25,7 +25,7 @@ const mine = network.lines.map((l) => ({
   </div>
   <div class="home">
     <ul class="tiles">
-      {tiles.map((t) => <li><a href={t.href}><Icon name={t.icon} size={32} />{t.title}</a></li>)}
+      {tiles.map((t) => <li><a href={t.href} class:list={{ photo: 'photo' in t }} style={'photo' in t ? `--photo: url('${t.photo}')${'shift' in t ? `; --photo-shift: ${t.shift}` : ''}` : undefined}><Icon name={t.icon} size={32} />{t.title}</a></li>)}
     </ul>
     <Mine lines={mine} client:load />
   </div>
