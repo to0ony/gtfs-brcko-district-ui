@@ -198,10 +198,6 @@ main > h2 { margin: 2rem 0 0.75rem; }
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
 .tiles a { display: grid; justify-items: center; gap: 0.5rem; padding: 1.25rem 0.75rem 1rem; background: var(--panel); border: 1px solid var(--rule); border-radius: var(--radius); font-weight: 600; text-decoration: none; }
 .tiles a:hover { border-color: var(--ink); }
-/* Fotografija u donjem desnom kutu pločice (Linije: zaslon busa, Stanice: znak stanice Kolobara), izblijedi do sredine. */
-.tiles a.photo { position: relative; isolation: isolate; overflow: hidden; }
-.tiles a.photo::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--photo) no-repeat right var(--photo-shift, 0px) bottom / auto 112%; opacity: 0.7; mask-image: radial-gradient(circle farthest-corner at 100% 100%, #000 30%, transparent 66%); }
-[data-theme='dark'] .tiles a.photo::before { opacity: 0.45; }
 @media (min-width: 40rem) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .my-stops { display: grid; gap: 1.75rem; }
 .my-stops section > .muted { margin-top: 0.5rem; font-size: 0.9375rem; }
