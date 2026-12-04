@@ -20,13 +20,17 @@ const isLast = current === dir.stops.length - 1;
   {!isLast && <span>{current < 0 ? 'Od polazišta' : 'Odavde'}</span>}
   <span>Između</span>
 </div>
-<ol class="route" style={`--c:${line.color}`}>
+<ol class="route" style={`--c:${line.color}`} data-line={line.slug}>
   {dir.stops.map((s, i) => {
     const total = i > current && i > 0 ? minutes[i] : null;
     const step = i > 0 && i !== current ? between[i] : null;
     return (
       <li class:list={[{ optional: s.optional, before: i < current, current: i === current }]}>
         <a class="route-stop" href={`/linija/${line.slug}/stanica/${s.slug}#smjer-${dir.id}`} aria-current={i === current ? 'true' : undefined}>{s.name}</a>
+        {/* Obavijest za stanicu na ovoj liniji; skripta ispod je otkrije kad učita feed. */}
+        <a class="route-alert notranslate" href={`/linija/${line.slug}/stanica/${s.slug}#smjer-${dir.id}`} data-stop={s.slug} hidden>
+          <svg class="alert-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3.5 22 20.5H2z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /><path d="M12 10v4.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" /><circle cx="12" cy="17.4" r="1.25" fill="#fff" /></svg>
+        </a>
         {getStop(s.slug).lines.length > 1 && (
           <a class="route-change" href={`/stanica/${s.slug}`} title="Sve linije na stanici">
             <Icon name="transfer" size={16} /><span class="sr-only">Sve linije na stanici {s.name}</span>
@@ -39,3 +43,25 @@ const isLast = current === dir.stops.length - 1;
   })}
 </ol>
 {hasOptional && <p class="route-legend" style={`--c:${line.color}`}><i aria-hidden="true"></i> staju samo neke vožnje</p>}
+
+<script>
+  import { alertForStopOnLine } from '../lib/alerts';
+  import { loadAlerts } from '../lib/client';
+
+  // Trokut uz stanice linije za koje postoji obavijest (npr. linija ovdje ne staje).
+  const mark = async () => {
+    const alerts = await loadAlerts();
+    for (const list of document.querySelectorAll<HTMLElement>('.route[data-line]')) {
+      for (const el of list.querySelectorAll<HTMLAnchorElement>('.route-alert')) {
+        const alert = alertForStopOnLine(alerts, list.dataset.line!, el.dataset.stop!);
+        el.hidden = !alert;
+        if (!alert) continue;
+        el.className = `route-alert notranslate alert-${alert.severity}`;
+        el.title = alert.header;
+        el.setAttribute('aria-label', `Obavijest: ${alert.header}`);
+      }
+    }
+  };
+  mark();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') mark(); });
+</script>

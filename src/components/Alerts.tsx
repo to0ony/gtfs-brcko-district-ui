@@ -12,7 +12,8 @@ interface Props {
 }
 
 /**
- * Obavijesti za putnike iznad polazaka: naslov uvijek, a opis i poveznica na
+ * Obavijesti za putnike iznad polazaka (tekst ostaje kako je napisan, bez
+ * prebacivanja na ćirilicu i bez prevoditelja preglednika): naslov uvijek, a opis i poveznica na
  * klik. Iz GTFS-RT feeda u pregledniku; bez obavijesti ne prikazuje ništa.
  */
 export default function Alerts({ stop, lines = [], line }: Props) {
@@ -32,7 +33,7 @@ function AlertItem({ alert }: { alert: Alert }) {
     <>
       <AlertIcon />
       <span class="alert-main">
-        <span class="alert-title">{alert.header}</span>
+        <span class="alert-title notranslate">{alert.header}</span>
         {alert.lines.length > 0 && (
           <span class="alert-lines">
             {alert.lines.map((slug) => gtfsIds.lines[slug]).filter(Boolean).map((l) => <Badge key={l!.slug} line={l!} />)}
@@ -49,7 +50,7 @@ function AlertItem({ alert }: { alert: Alert }) {
         <details>
           <summary>{head}</summary>
           <div class="alert-more">
-            {alert.description && <p>{alert.description}</p>}
+            {alert.description && <p class="notranslate">{alert.description}</p>}
             {alert.url && <a href={alert.url} target="_blank" rel="noopener">Više informacija</a>}
           </div>
         </details>

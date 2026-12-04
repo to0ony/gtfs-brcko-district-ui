@@ -80,6 +80,13 @@ export const alertsForLine = (alerts: Alert[], line: string) =>
   alerts.filter((a) => a.targets.some((t) => t.line === line));
 
 /**
+ * Najozbiljnija obavijest koja izričito navodi stanicu na trasi linije: za tu
+ * liniju na stanici ili za sve linije na njoj (oznaka u popisu stanica linije).
+ */
+export const alertForStopOnLine = (alerts: Alert[], line: string, stop: string): Alert | undefined =>
+  alerts.find((a) => a.targets.some((t) => t.stop === stop && (t.line === null || t.line === line)));
+
+/**
  * Najozbiljnija obavijest za polazak linije sa stanice: prvo ona baš za tu
  * stanicu, inače bilo koja za liniju (kao Google karte).
  */

@@ -510,6 +510,7 @@ function alertMark(label: string, severity: string, href: string) {
   a.href = href;
   a.title = label;
   a.setAttribute('aria-label', `Obavijest: ${label}`);
+  a.setAttribute('translate', 'no'); // tekst obavijesti ostaje kakav je napisan
   const svg = document.createElementNS(SVG, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('aria-hidden', 'true');

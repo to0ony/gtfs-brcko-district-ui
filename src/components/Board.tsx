@@ -78,7 +78,7 @@ export default function Board({ stop, name, rows, pole, title, maps, limit }: Pr
               <Badge line={u.row.line} />
               <span class="board-to">{u.row.to}{(() => {
                 const alert = alertForDeparture(alerts, u.row.line.slug, stop);
-                return alert && <span class={`alert-mark alert-${alert.severity}`}><AlertIcon label={alert.header} /></span>;
+                return alert && <span class={`alert-mark alert-${alert.severity} notranslate`}><AlertIcon label={alert.header} /></span>;
               })()}</span>
               <span class="board-wait"><span class="when">{waitLabel(u, now!.date)}</span></span>
               <span class="board-time">{hhmm(u.clock)}</span>

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { alertForDeparture, alertsAtStop, alertsForLine, currentAlerts, periodLabel } from '../src/lib/alerts.ts';
+import { alertForDeparture, alertForStopOnLine, alertsAtStop, alertsForLine, currentAlerts, periodLabel } from '../src/lib/alerts.ts';
 import { decodeAlerts, type RtAlert } from '../src/lib/gtfs-rt.ts';
 import type { GtfsIds } from '../src/lib/types.ts';
 
@@ -55,6 +55,9 @@ test('obavijesti po stanici, liniji i polasku', () => {
   assert.equal(alertForDeparture(alerts, '6', 's-han')?.id, 'skip');
   assert.equal(alertForDeparture(alerts, '6', 'trg')?.id, 'skip');
   assert.equal(alertForDeparture(alerts, '7', 'trg'), undefined);
+  assert.equal(alertForStopOnLine(alerts, '6', 's-han')?.id, 'skip');
+  assert.equal(alertForStopOnLine(alerts, '9', 's-han'), undefined);
+  assert.equal(alertForStopOnLine(alerts, '9', 'trg')?.id, 'closed');
 });
 
 test('razdoblje u zoni grada', () => {
