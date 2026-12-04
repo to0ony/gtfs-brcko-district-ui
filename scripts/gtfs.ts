@@ -28,17 +28,41 @@ function groupBy<T>(rows: T[], key: (r: T) => string): Map<string, T[]> {
   return m;
 }
 
+const iso = (d: string) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
+
+/* ---------- samo trenutni kalendar ---------- */
+
+// Feed može nositi i stari i idući vozni red. Zadržava se razdoblje (start_date–end_date iz
+// calendar.txt) koje vrijedi danas, a ako takvog nema, prvo iduće (ili zadnje, ako su sva prošla).
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: city.timeZone }).format(new Date());
+const allCalendar = table('calendar');
+const allCalendarDates = table('calendar_dates');
+const periods = [...new Set(allCalendar.map((c) => `${iso(c.start_date!)}|${iso(c.end_date!)}`))]
+  .map((p) => p.split('|') as [string, string])
+  .sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
+const current = periods.filter(([s, e]) => s <= today && today <= e).at(-1)
+  ?? periods.find(([s]) => s > today)
+  ?? periods.at(-1);
+const inPeriod = (date: string) => !current || (current[0] <= date && date <= current[1]);
+const keptServices = new Set([
+  ...allCalendar.filter((c) => !current || (iso(c.start_date!) === current[0] && iso(c.end_date!) === current[1])).map((c) => c.service_id!),
+  // Usluge samo iz calendar_dates.txt, s barem jednim danom u tom razdoblju.
+  ...allCalendarDates
+    .filter((c) => !allCalendar.some((x) => x.service_id === c.service_id) && c.exception_type === '1' && inPeriod(iso(c.date!)))
+    .map((c) => c.service_id!),
+]);
+
 const routes = table('routes');
-const trips = table('trips');
-const calendar = table('calendar');
-const calendarDates = table('calendar_dates');
+const trips = table('trips').filter((t) => keptServices.has(t.service_id!));
+const keptTrips = new Set(trips.map((t) => t.trip_id!));
+const calendar = allCalendar.filter((c) => keptServices.has(c.service_id!));
+const calendarDates = allCalendarDates.filter((c) => keptServices.has(c.service_id!) && inPeriod(iso(c.date!)));
 const agency = table('agency')[0] ?? {};
 
 /* ---------- kalendar ---------- */
 
 const WEEK = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 const SHORT = ['ned', 'pon', 'uto', 'sri', 'čet', 'pet', 'sub'];
-const iso = (d: string) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
 
 function describe(id: string): { label: string; order: number } {
   const c = calendar.find((x) => x.service_id === id);
@@ -87,7 +111,7 @@ const cal: Calendar = { start, end, days, weekday, labels: services.map((s) => s
 
 /* ---------- stanice ---------- */
 
-const stopTimes = groupBy(table('stop_times'), (r) => r.trip_id!);
+const stopTimes = groupBy(table('stop_times').filter((r) => keptTrips.has(r.trip_id!)), (r) => r.trip_id!);
 for (const v of stopTimes.values()) v.sort((a, b) => +a.stop_sequence! - +b.stop_sequence!);
 
 const stops = new Map(
