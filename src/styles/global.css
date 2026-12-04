@@ -670,3 +670,6 @@ button, a, summary, label, select { touch-action: manipulation; -webkit-tap-high
 .dark-popup .alert-info { --sev: #1c6fd1; }
 .dark-popup .alert-warning { --sev: #d9480f; }
 .dark-popup .alert-severe { --sev: #c92a2a; }
+.journey-ride { display: inline-flex; align-items: center; }
+.journey-ride .alert-mark { margin-left: 0.25rem; }
+.journey-body .alerts { margin-bottom: 1rem; }

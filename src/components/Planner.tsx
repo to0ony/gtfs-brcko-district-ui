@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { calendar, getJson, locate, useNow } from '../lib/client';
+import { type Alert, alertsForRide } from '../lib/alerts';
+import { calendar, getJson, locate, useAlerts, useNow } from '../lib/client';
 import { createPlanner, RULES, type Journey, type Leg, type PlanData, type RideLeg } from '../lib/planner';
 import { plural, poleHash, poleName } from '../lib/text';
 import { activeServices, addDays, hhmm, weekdayOf } from '../lib/time';
 import type { SearchIndex } from '../lib/types';
+import { AlertIcon, AlertList } from './Alerts';
 import { Badge } from './Badge';
 import StopInput, { type Place } from './StopInput';
 
@@ -105,6 +107,12 @@ function Legs({ ctx, journey }: { ctx: Ctx; journey: Journey }) {
   return <ol class="legs">{out}</ol>;
 }
 
+/** Obavijesti za vožnju: njezina linija i stanice kroz koje prolazi. */
+function rideAlerts({ data, index }: Ctx, leg: RideLeg, alerts: Alert[]): Alert[] {
+  const stops = leg.stops.map((s) => index.stops[data.poles[s.pole]![0]]!.slug);
+  return alertsForRide(alerts, index.lines[leg.line]!.slug, stops);
+}
+
 function RouteMap({ ctx, journey, from }: { ctx: Ctx; journey: Journey; from: Place }) {
   const [shown, setShown] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -121,6 +129,10 @@ function RouteMap({ ctx, journey, from }: { ctx: Ctx; journey: Journey; from: Pl
 
 function Card({ ctx, journey, date, today, nowMinutes, from, open }: { ctx: Ctx; journey: Journey; date: string; today: string; nowMinutes: number; from: Place; open: boolean }) {
   const { dep, arr, rides, legs } = journey;
+  const alerts = useAlerts();
+  // Obavijesti za svaku vožnju puta (linija, stanice od ulaska do izlaska), pa sve zajedno bez ponavljanja.
+  const byLeg = legs.map((l) => (l.kind === 'ride' ? rideAlerts(ctx, l, alerts) : []));
+  const journeyAlerts = [...new Map(byLeg.flat().map((a) => [a.id, a])).values()];
   const depDate = addDays(date, Math.floor(dep / DAY));
   const until = depDate === today ? ((dep % DAY) + DAY) % DAY - nowMinutes : Infinity;
   return (
@@ -134,7 +146,12 @@ function Card({ ctx, journey, date, today, nowMinutes, from, open }: { ctx: Ctx;
           <span class="journey-chain">
             {legs.map((l, i) =>
               l.kind === 'ride'
-                ? <Badge key={i} line={ctx.index.lines[l.line]!} />
+                ? (
+                  <span key={i} class="journey-ride">
+                    <Badge line={ctx.index.lines[l.line]!} />
+                    {byLeg[i]!.length > 0 && <span class={`alert-mark alert-${byLeg[i]![0]!.severity} notranslate`}><AlertIcon label={byLeg[i]![0]!.header} /></span>}
+                  </span>
+                )
                 : <span key={i} class="journey-walk"><WalkIcon />{l.arr - l.dep} min<span class="sr-only"> hoda</span></span>)}
           </span>
           <span class="journey-meta">
@@ -144,6 +161,7 @@ function Card({ ctx, journey, date, today, nowMinutes, from, open }: { ctx: Ctx;
           </span>
         </summary>
         <div class="journey-body">
+          <AlertList alerts={journeyAlerts} />
           <Legs ctx={ctx} journey={journey} />
           <RouteMap ctx={ctx} journey={journey} from={from} />
         </div>

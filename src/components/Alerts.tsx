@@ -19,6 +19,11 @@ interface Props {
 export default function Alerts({ stop, lines = [], line }: Props) {
   const all = useAlerts();
   const shown = stop ? alertsAtStop(all, stop, line ? [line] : lines) : line ? alertsForLine(all, line) : all;
+  return <AlertList alerts={shown} />;
+}
+
+/** Popis obavijesti; prazan ne prikazuje ništa. */
+export function AlertList({ alerts: shown }: { alerts: Alert[] }) {
   if (!shown.length) return null;
   return (
     <ul class="alerts" aria-label="Obavijesti">

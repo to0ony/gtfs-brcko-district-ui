@@ -83,6 +83,15 @@ export const alertsForLine = (alerts: Alert[], line: string) =>
   alerts.filter((a) => a.targets.some((t) => t.line === line));
 
 /**
+ * Obavijesti za vožnju linijom `line` preko stanica `stops` (od ulaska do
+ * izlaska): za liniju, za liniju na jednoj od tih stanica, za tu stanicu i za
+ * cijelu mrežu. Obavijest za stanicu koju vožnja ne prolazi se ne broji.
+ */
+export const alertsForRide = (alerts: Alert[], line: string, stops: string[]) =>
+  alerts.filter((a) => a.targets.some((t) =>
+    (t.line === null || t.line === line) && (t.stop === null || stops.includes(t.stop))));
+
+/**
  * Najozbiljnija obavijest koja izričito navodi stanicu na trasi linije: za tu
  * liniju na stanici ili za sve linije na njoj (oznaka u popisu stanica linije).
  */
