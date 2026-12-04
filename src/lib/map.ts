@@ -1,7 +1,8 @@
 import type { FeatureCollection } from 'geojson';
 import type { ExpressionSpecification, FilterSpecification, GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
 import { city } from '../../city.config';
-import { calendar, convert, getJson } from './client';
+import { alertForDeparture } from './alerts';
+import { calendar, convert, getJson, loadAlerts } from './client';
 import { poleHash } from './text';
 import { hhmm, upcoming, zonedNow } from './time';
 import type { BoardRow, StopData } from './types';
@@ -464,7 +465,7 @@ function openStop(map: MapLibreMap, Popup: typeof import('maplibre-gl').Popup, a
   const box = el('div', 'dark-card stop-pop', head, body);
   const popup = new Popup({ offset: [0, -30], maxWidth: '22rem', className: 'dark-popup' }).setLngLat(at).setDOMContent(box).addTo(map);
 
-  getJson<StopData>(`/data/stanica/${encodeURIComponent(slug)}.json`).then((data) => {
+  Promise.all([getJson<StopData>(`/data/stanica/${encodeURIComponent(slug)}.json`), loadAlerts()]).then(([data, alerts]) => {
     if (!popup.isOpen()) return;
     const rows: BoardRow[] = num ? data.rows.filter((r) => r.pole === Number(num) - 1) : data.rows;
     const now = zonedNow(city.timeZone);
@@ -478,15 +479,59 @@ function openStop(map: MapLibreMap, Popup: typeof import('maplibre-gl').Popup, a
       const time = el('a', 'stop-pop-time', hhmm(u.clock));
       time.href = href;
       const when = u.day > 0 ? (u.day === 1 ? 'sutra' : '') : u.wait < 60 ? `za ${u.wait} min` : '';
-      return el('li', '', line, to, el('span', 'stop-pop-wait', when), time);
+      // Obavijest za liniju (ovdje ili na trasi): ikona uz vrijeme, tekst je na stranici stanice.
+      const alert = alertForDeparture(alerts, u.row.line.slug, slug);
+      const mark = alert ? alertMark(alert.header, alert.severity, href) : el('span', '');
+      return el('li', '', line, to, el('span', 'stop-pop-wait', when), mark, time);
+    }));
+    // Linije koje staju ovdje, a nisu među najbližim polascima.
+    const shown = new Set(next.map((u) => u.row.line.slug));
+    const others = [...new Map(rows.map((r) => [r.line.slug, r.line])).values()].filter((l) => !shown.has(l.slug));
+    const more = el('div', 'stop-pop-lines', ...others.map((l) => {
+      const a = el('a', '', l.short);
+      a.href = `/linija/${l.slug}/stanica/${slug}`;
+      a.setAttribute('translate', 'no');
+      a.style.borderLeftColor = l.color;
+      return a;
     }));
     body.replaceChildren(
       el('p', 'stop-pop-note', next.length ? 'Najbliži polasci:' : 'Nema polazaka u idućih 7 dana.'),
       ...(next.length ? [list] : []),
+      ...(next.length && others.length ? [el('p', 'stop-pop-note stop-pop-others', 'Ostale linije na ovoj stanici:'), more] : []),
     );
   }).catch(() => {
     body.replaceChildren(el('p', 'stop-pop-note', 'Polasci se nisu učitali.'));
   });
+}
+
+/** Trokut obavijesti u oblačiću; vodi na stanicu, gdje je cijeli tekst. */
+function alertMark(label: string, severity: string, href: string) {
+  const a = el('a', `stop-pop-alert alert-${severity}`);
+  a.href = href;
+  a.title = label;
+  a.setAttribute('aria-label', `Obavijest: ${label}`);
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const tri = document.createElementNS(SVG, 'path');
+  tri.setAttribute('d', 'M12 3.5 22 20.5H2z');
+  tri.setAttribute('fill', 'currentColor');
+  tri.setAttribute('stroke', 'currentColor');
+  tri.setAttribute('stroke-width', '2');
+  tri.setAttribute('stroke-linejoin', 'round');
+  const bar = document.createElementNS(SVG, 'path');
+  bar.setAttribute('d', 'M12 10v4.5');
+  bar.setAttribute('stroke', '#fff');
+  bar.setAttribute('stroke-width', '2.2');
+  bar.setAttribute('stroke-linecap', 'round');
+  const dot = document.createElementNS(SVG, 'circle');
+  dot.setAttribute('cx', '12');
+  dot.setAttribute('cy', '17.4');
+  dot.setAttribute('r', '1.25');
+  dot.setAttribute('fill', '#fff');
+  svg.append(tri, bar, dot);
+  a.append(svg);
+  return a;
 }
 
 /** Logo stranice (BUS / БУС) kao ikona stanice. */

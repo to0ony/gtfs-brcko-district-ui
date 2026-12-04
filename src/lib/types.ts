@@ -63,3 +63,11 @@ export interface SearchIndex {
 }
 
 export interface StopData { slug: string; name: string; poles: Pole[]; rows: BoardRow[] }
+
+/** GTFS oznake (route_id, stop_id) → slug linije i stanice, za obavijesti iz GTFS-RT feeda. */
+export interface GtfsIds {
+  routes: Record<string, string>;
+  stops: Record<string, string>;
+  /** Oznaka i boje linije po slugu, za značke uz obavijest. */
+  lines: Record<string, LineRef>;
+}

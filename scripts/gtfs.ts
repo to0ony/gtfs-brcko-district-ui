@@ -4,7 +4,7 @@ import { strFromU8, unzipSync } from 'fflate';
 import Papa from 'papaparse';
 import { city } from '../city.config.ts';
 import { slugify } from '../src/lib/text.ts';
-import type { Calendar, Direction, Line, Network, StopGroup, Trip } from '../src/lib/types.ts';
+import type { Calendar, Direction, GtfsIds, Line, Network, StopGroup, Trip } from '../src/lib/types.ts';
 
 type Row = Record<string, string>;
 type Point = [number, number];
@@ -322,4 +322,14 @@ const network: Network = {
 await mkdir('src/generated', { recursive: true });
 await writeFile('src/generated/network.json', JSON.stringify(network));
 await writeFile('src/generated/calendar.json', JSON.stringify(cal));
+// GTFS oznake → linije i stanice stranice, za obavijesti iz GTFS-RT feeda (src/lib/alerts.ts).
+const kept = new Set(network.stops.map((s) => s.slug));
+const ids: GtfsIds = {
+  routes: Object.fromEntries(routes
+    .filter((r) => tripsByRoute.has(r.route_id!))
+    .map((r) => [r.route_id!, slugify(r.route_short_name || r.route_long_name!)])),
+  stops: Object.fromEntries([...placeOf].filter(([, p]) => kept.has(p.slug)).map(([id, p]) => [id, p.slug])),
+  lines: Object.fromEntries(lines.map(({ slug, short, color, text }) => [slug, { slug, short, color, text }])),
+};
+await writeFile('src/generated/gtfs-ids.json', JSON.stringify(ids));
 console.log(`GTFS: ${lines.length} linija, ${network.stops.length} stanica, ${trips.length} vožnji, vrijedi ${start} – ${end}`);

@@ -1,5 +1,6 @@
 ---
 import Layout from '../../../../layouts/Layout.astro';
+import Alerts from '../../../../components/Alerts';
 import { Badge } from '../../../../components/Badge';
 import Crumbs from '../../../../components/Crumbs.astro';
 import Icon from '../../../../components/Icon.astro';
@@ -51,6 +52,8 @@ const others = getStop(stop.slug).lines.filter((s) => s !== line.slug).map(getLi
     <a class="button" href={`/put?od=${stop.slug}`}><Icon name="route" />Put odavde</a>
     <button class="button" type="button" data-print hidden><Icon name="print" />Ispis</button>
   </div>
+
+  <Alerts stop={stop.slug} line={line.slug} client:load />
 
   <DirSwitch dirs={dirs.map((d) => d.dir)} initial={initial}>
   {dirs.map(({ dir, tables, at, minutes, both }) => (

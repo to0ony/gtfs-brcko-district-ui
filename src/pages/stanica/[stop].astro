@@ -3,6 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import Crumbs from '../../components/Crumbs.astro';
 import Icon from '../../components/Icon.astro';
 import BusSign from '../../components/BusSign.astro';
+import Alerts from '../../components/Alerts';
 import Board from '../../components/Board';
 import DirLinks from '../../components/DirLinks';
 import Map from '../../components/Map.astro';
@@ -45,6 +46,8 @@ const links = stop.lines
     <a class="button" href={`/karta?stanica=${stop.slug}`}><Icon name="pin" />Na karti</a>
     {!many && <a class="button" href={mapsUrl(stop.poles[0]!)} target="_blank" rel="noopener"><Icon name="out" /><span translate="no">Google Maps</span></a>}
   </div>
+
+  <Alerts stop={stop.slug} lines={stop.lines} client:load />
 
   <Map src={`/data/stanica-geo/${stop.slug}.json`} label={`Karta stanice ${stop.name}`} poles />
 

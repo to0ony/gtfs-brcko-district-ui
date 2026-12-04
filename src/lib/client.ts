@@ -2,7 +2,12 @@ import { useEffect, useState } from 'preact/hooks';
 import { city } from '../../city.config';
 import calendarJson from '../generated/calendar.json';
 import { zonedNow, type Now } from './time';
-import type { Calendar } from './types';
+import type { Calendar, GtfsIds } from './types';
+import idsJson from '../generated/gtfs-ids.json';
+import { type Alert, currentAlerts } from './alerts';
+import { decodeAlerts } from './gtfs-rt';
+
+export const gtfsIds: GtfsIds = idsJson;
 
 export const calendar: Calendar = calendarJson;
 
@@ -119,4 +124,46 @@ export function getJson<T>(url: string): Promise<T> {
     cache.set(url, p);
   }
   return p as Promise<T>;
+}
+
+/* ---------- obavijesti (GTFS-RT) ---------- */
+
+/** Koliko dugo vrijede preuzete obavijesti; raw.githubusercontent.com ionako kešira 5 min. */
+const ALERTS_TTL = 5 * 60_000;
+let alertsLoad: { at: number; alerts: Promise<Alert[]> } | null = null;
+
+/** Obavijesti koje sada vrijede; bez mreže ili feeda prazno, stranica radi i bez njih. */
+export function loadAlerts(): Promise<Alert[]> {
+  if (!alertsLoad || Date.now() - alertsLoad.at > ALERTS_TTL) {
+    const alerts = fetch(city.alertsUrl)
+      .then((r) => {
+        if (!r.ok) throw new Error(`${city.alertsUrl}: HTTP ${r.status}`);
+        return r.arrayBuffer();
+      })
+      .then((b) => currentAlerts(decodeAlerts(new Uint8Array(b)), gtfsIds, Date.now() / 1000))
+      .catch(() => {
+        alertsLoad = null; // sljedeći put pokušaj ponovno
+        return [];
+      });
+    alertsLoad = { at: Date.now(), alerts };
+  }
+  return alertsLoad.alerts;
+}
+
+/** Obavijesti za komponente; osvježavaju se dok je stranica otvorena. */
+export function useAlerts(): Alert[] {
+  const [alerts, setAlerts] = useState<Alert[]>([]);
+  useEffect(() => {
+    let live = true;
+    const sync = () => void loadAlerts().then((a) => live && setAlerts(a));
+    sync();
+    const id = setInterval(sync, ALERTS_TTL);
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      live = false;
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', sync);
+    };
+  }, []);
+  return alerts;
 }

@@ -1,6 +1,7 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import Crumbs from '../../../components/Crumbs.astro';
+import Alerts from '../../../components/Alerts';
 import { Badge } from '../../../components/Badge';
 import DirSwitch from '../../../components/DirSwitch.astro';
 import Icon from '../../../components/Icon.astro';
@@ -24,6 +25,8 @@ const { line } = Astro.props as { line: Line };
     <h1>{line.long}</h1>
     <div class="actions"><a class="button" href={`/linija/${line.slug}/pdf`}><Icon name="print" /><span translate="no">PDF</span><span class="sr-only">: vozni red linije {line.short}</span></a><Star kind="linija" id={line.slug} name={line.short} client:load /></div>
   </div>
+
+  <Alerts line={line.slug} client:load />
 
   <DirSwitch dirs={line.dirs} side>
     {line.dirs.map((dir) => (

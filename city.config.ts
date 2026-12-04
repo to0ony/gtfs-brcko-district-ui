@@ -4,6 +4,8 @@ export const city = {
   siteName: 'Brčko busom',
   timeZone: 'Europe/Sarajevo',
   feedUrl: 'https://raw.githubusercontent.com/to0ony/gtfs-brcko-district/main/gtfs.zip',
+  /** GTFS-RT obavijesti (protobuf); stranica ih čita u pregledniku, bez novog builda. */
+  alertsUrl: 'https://raw.githubusercontent.com/to0ony/gtfs-brcko-district/main/alerts',
   sourceUrl: 'https://radiobrcko.ba/wp-content/uploads/2023/01/Gradski-prevoz-red-voznje.pdf',
   /**
    * Linije u Brčkom nemaju svoje boje: sve imaju isti crveni okvir s bijelim brojem, kao na tablama

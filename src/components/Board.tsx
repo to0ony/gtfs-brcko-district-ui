@@ -1,9 +1,11 @@
 import { Fragment } from 'preact';
 import { useState } from 'preact/hooks';
-import { calendar, useNow } from '../lib/client';
+import { alertForDeparture } from '../lib/alerts';
+import { calendar, useAlerts, useNow } from '../lib/client';
 import { plural, poleHash } from '../lib/text';
 import { activeServices, hhmm, upcoming, waitLabel } from '../lib/time';
 import type { BoardRow, LineRef } from '../lib/types';
+import { AlertIcon } from './Alerts';
 import { Badge } from './Badge';
 import Star from './Star';
 
@@ -26,6 +28,7 @@ interface Props {
 /** Tabla sa sljedećim polascima s jednog stajališta. */
 export default function Board({ stop, name, rows, pole, title, maps, limit }: Props) {
   const now = useNow();
+  const alerts = useAlerts();
   const [only, setOnly] = useState<string | null>(null);
   const [all, setAll] = useState(false);
 
@@ -73,7 +76,10 @@ export default function Board({ stop, name, rows, pole, title, maps, limit }: Pr
           <li>
             <a class={u.wait < 0 ? 'board-row gone' : i === gone.length && u.day === 0 ? 'board-row first' : 'board-row'} href={`/linija/${u.row.line.slug}/stanica/${stop}#smjer-${u.row.dir}`}>
               <Badge line={u.row.line} />
-              <span class="board-to">{u.row.to}</span>
+              <span class="board-to">{u.row.to}{(() => {
+                const alert = alertForDeparture(alerts, u.row.line.slug, stop);
+                return alert && <span class={`alert-mark alert-${alert.severity}`}><AlertIcon label={alert.header} /></span>;
+              })()}</span>
               <span class="board-wait"><span class="when">{waitLabel(u, now!.date)}</span></span>
               <span class="board-time">{hhmm(u.clock)}</span>
             </a>
