@@ -84,6 +84,7 @@ const until = longDate(calendar.end);
     </script>
     <script is:inline set:html={jezik}></script>
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title="Obavijesti za putnike" href="/obavijesti.xml" />
     <Pwa />
   </head>
   <body>
@@ -141,7 +142,7 @@ const until = longDate(calendar.end);
         </p>
         <p class="install" hidden><button type="button">Instaliraj aplikaciju</button></p>
         <p class="install-ios" hidden>Za aplikaciju na iPhoneu: Podijeli, pa Dodaj na početni zaslon.</p>
-        <p><a href="/analiza">Analiza prijevoza</a></p>
+        <p><a href="/analiza">Analiza prijevoza</a> · <a href="/obavijesti.xml" type="application/rss+xml">Obavijesti (RSS)</a></p>
       </div>
     </footer>
     <script>

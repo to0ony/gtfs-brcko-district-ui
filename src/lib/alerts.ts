@@ -37,10 +37,13 @@ const covers = (p: RtAlert['periods'][number], now: number) =>
  * prevedenim u slugove stranice. Selektor s linijom ili stanicom koje stranica
  * ne zna se preskače; obavijest bez ijednog poznatog selektora se ne prikazuje.
  */
-export function currentAlerts(feed: RtAlert[], ids: GtfsIds, now: number): Alert[] {
+export function currentAlerts(feed: RtAlert[], ids: GtfsIds, now: number, upcoming = false): Alert[] {
   return feed
     .flatMap((a): Alert[] => {
-      const period = a.periods.length ? a.periods.find((p) => covers(p, now)) : { start: null, end: null };
+      // Uz `upcoming` i zakazane: razdoblje koje traje, inače prvo koje tek počinje.
+      const period = a.periods.length
+        ? a.periods.find((p) => covers(p, now)) ?? (upcoming ? a.periods.find((p) => p.start !== null && p.start > now) : undefined)
+        : { start: null, end: null };
       const header = pick(a.header);
       if (!period || !header) return [];
       const targets = a.selectors.flatMap((s): AlertTarget[] => {

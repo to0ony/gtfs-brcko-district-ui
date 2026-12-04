@@ -2,6 +2,8 @@
 export const city = {
   name: 'Brčko',
   siteName: 'Brčko busom',
+  /** Javna adresa stranice, za apsolutne poveznice (RSS). */
+  siteUrl: 'https://brckobus.vercel.app',
   timeZone: 'Europe/Sarajevo',
   feedUrl: 'https://raw.githubusercontent.com/to0ony/gtfs-brcko-district/main/gtfs.zip',
   /** GTFS-RT obavijesti (protobuf); stranica ih čita u pregledniku, bez novog builda. */
